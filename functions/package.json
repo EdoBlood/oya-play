@@ -1,0 +1,14 @@
+{
+  "name": "oya-play-functions",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Server-side anti-cheat replay verifier for OYA PLAY",
+  "engines": {
+    "node": "20"
+  },
+  "main": "verifyScore.js",
+  "dependencies": {
+    "firebase-admin": "^12.6.0",
+    "firebase-functions": "^6.0.1"
+  }
+}

@@ -1,0 +1,279 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Private user account and protected progression stats. Role, coins, XP, level, wins, and suspension status cannot be modified by non-admin clients.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the account owner." },
+        "email": { "type": "string", "description": "Verified account email address." },
+        "oyaId": { "type": "string", "description": "Unique 3-20 char OYA ID (letters, numbers, underscores)." },
+        "oyaIdLower": { "type": "string", "description": "Lowercase OYA ID for exact lookup." },
+        "displayName": { "type": "string", "description": "Player display name." },
+        "avatarId": { "type": "string", "description": "Selected avatar preset identifier." },
+        "role": { "type": "string", "enum": ["player", "admin"], "description": "Server/admin-controlled role." },
+        "coins": { "type": "integer", "description": "Server/admin-controlled OYA Coin balance." },
+        "xp": { "type": "integer", "description": "Server/admin-controlled XP total." },
+        "level": { "type": "integer", "description": "Server/admin-controlled player level." },
+        "wins": { "type": "integer", "description": "Total competitive wins." },
+        "gamesPlayed": { "type": "integer", "description": "Total matches played." },
+        "suspended": { "type": "boolean", "description": "Whether the account is suspended by admin." },
+        "soundEnabled": { "type": "boolean", "description": "In-app sound effects preference." },
+        "hapticsEnabled": { "type": "boolean", "description": "In-app haptic feedback preference." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp of account creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of last update." }
+      },
+      "required": ["userId", "email", "oyaId", "oyaIdLower", "displayName", "avatarId", "role", "coins", "xp", "level", "wins", "gamesPlayed", "suspended", "soundEnabled", "hapticsEnabled", "createdAt", "updatedAt"]
+    },
+    "PlayerProfile": {
+      "title": "PlayerProfile",
+      "description": "Public non-PII competitive player card for match-making, challenges, and global scoreboards.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "oyaId": { "type": "string" },
+        "oyaIdLower": { "type": "string" },
+        "displayName": { "type": "string" },
+        "avatarId": { "type": "string" },
+        "level": { "type": "integer" },
+        "xp": { "type": "integer" },
+        "wins": { "type": "integer" },
+        "gamesPlayed": { "type": "integer" },
+        "suspended": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "visibility", "oyaId", "oyaIdLower", "displayName", "avatarId", "level", "xp", "wins", "gamesPlayed", "suspended", "createdAt", "updatedAt"]
+    },
+    "UsernameReservation": {
+      "title": "UsernameReservation",
+      "description": "Unique lowercase OYA ID reservation mapping to userId.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "oyaId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "oyaId", "createdAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted admin role assignment document.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "email": { "type": "string" },
+        "grantedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "email", "grantedBy", "createdAt"]
+    },
+    "AppConfig": {
+      "title": "AppConfig",
+      "description": "Global platform configuration controlled by admins (match duration and enabled games).",
+      "type": "object",
+      "properties": {
+        "matchDurationSec": { "type": "integer" },
+        "enabledGameIds": { "type": "array" },
+        "featuredGameId": { "type": "string" },
+        "updatedBy": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["matchDurationSec", "enabledGameIds", "featuredGameId", "updatedBy", "updatedAt"]
+    },
+    "Tournament": {
+      "title": "Tournament",
+      "description": "Competitive tournament managed by admins and joined by players.",
+      "type": "object",
+      "properties": {
+        "visibility": { "type": "string", "enum": ["public"] },
+        "name": { "type": "string" },
+        "gameId": { "type": "string" },
+        "gameName": { "type": "string" },
+        "prizeDescription": { "type": "string" },
+        "entryFee": { "type": "integer" },
+        "bonusPoolCoins": { "type": "integer" },
+        "platformFeePercent": { "type": "integer" },
+        "payoutSplit": { "type": "array" },
+        "payoutDone": { "type": "boolean" },
+        "winnerOyaId": { "type": "string" },
+        "winnerPrizeCoins": { "type": "integer" },
+        "winnerAvatarId": { "type": "string" },
+        "practiceAllowed": { "type": "boolean" },
+        "rules": { "type": "string" },
+        "bannerUrl": { "type": "string" },
+        "featured": { "type": "boolean" },
+        "maxPlayers": { "type": "integer" },
+        "playerCount": { "type": "integer" },
+        "status": { "type": "string", "enum": ["upcoming", "active", "completed", "cancelled"] },
+        "startTime": { "type": "string", "format": "date-time" },
+        "endTime": { "type": "string", "format": "date-time" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["visibility", "name", "gameId", "gameName", "prizeDescription", "maxPlayers", "playerCount", "status", "startTime", "endTime", "createdBy", "createdAt", "updatedAt"]
+    },
+    "TournamentEntry": {
+      "title": "TournamentEntry",
+      "description": "Player registration and score inside a tournament.",
+      "type": "object",
+      "properties": {
+        "tournamentId": { "type": "string" },
+        "userId": { "type": "string" },
+        "oyaId": { "type": "string" },
+        "avatarId": { "type": "string" },
+        "level": { "type": "integer" },
+        "score": { "type": "integer" },
+        "playsCount": { "type": "integer" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "joinedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tournamentId", "userId", "oyaId", "avatarId", "level", "score", "visibility", "joinedAt"]
+    },
+    "GameMatch": {
+      "title": "GameMatch",
+      "description": "Head-to-head match supporting simultaneous play, deterministic seed, and offline delayed upload.",
+      "type": "object",
+      "properties": {
+        "gameId": { "type": "string" },
+        "gameName": { "type": "string" },
+        "seed": { "type": "integer" },
+        "timeLimitSec": { "type": "integer" },
+        "tournamentId": { "type": "string" },
+        "status": { "type": "string", "enum": ["waiting", "ready_check", "countdown", "in_progress", "uploading", "completed", "cancelled"] },
+        "participantUids": { "type": "array" },
+        "player1Uid": { "type": "string" },
+        "player1OyaId": { "type": "string" },
+        "player1AvatarId": { "type": "string" },
+        "player1Level": { "type": "integer" },
+        "player1Ready": { "type": "boolean" },
+        "player1Score": { "type": "integer" },
+        "player1TimePlayedSec": { "type": "integer" },
+        "player1TapCount": { "type": "integer" },
+        "player1Uploaded": { "type": "boolean" },
+        "player2Uid": { "type": "string" },
+        "player2OyaId": { "type": "string" },
+        "player2AvatarId": { "type": "string" },
+        "player2Level": { "type": "integer" },
+        "player2Ready": { "type": "boolean" },
+        "player2Score": { "type": "integer" },
+        "player2TimePlayedSec": { "type": "integer" },
+        "player2TapCount": { "type": "integer" },
+        "player2Uploaded": { "type": "boolean" },
+        "winnerUid": { "type": "string" },
+        "uploadDeadlineMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["gameId", "gameName", "seed", "timeLimitSec", "status", "participantUids", "player1Uid", "player1OyaId", "player1AvatarId", "player1Level", "player1Ready", "player1Score", "player1TimePlayedSec", "player1TapCount", "player1Uploaded", "player2Uid", "player2OyaId", "player2AvatarId", "player2Level", "player2Ready", "player2Score", "player2TimePlayedSec", "player2TapCount", "player2Uploaded", "winnerUid", "uploadDeadlineMillis", "createdAt", "updatedAt"]
+    },
+    "CoinTransaction": {
+      "title": "CoinTransaction",
+      "description": "Read-only user coin ledger entry created by admin or backend settlement.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "amount": { "type": "integer" },
+        "reason": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "amount", "reason", "createdAt"]
+    },
+    "DailyCheckIn": {
+      "title": "DailyCheckIn",
+      "description": "User daily reward check-in log.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "streakDay": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "dateKey", "streakDay", "createdAt"]
+    },
+    "ScoreboardEntry": {
+      "title": "ScoreboardEntry",
+      "description": "Leaderboard entry for global, weekly, per-game, or per-tournament standings.",
+      "type": "object",
+      "properties": {
+        "visibility": { "type": "string", "enum": ["public"] },
+        "scope": { "type": "string", "enum": ["global", "weekly", "game", "tournament"] },
+        "scopeKey": { "type": "string" },
+        "userId": { "type": "string" },
+        "oyaId": { "type": "string" },
+        "level": { "type": "integer" },
+        "score": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["visibility", "scope", "scopeKey", "userId", "oyaId", "level", "score", "updatedAt"]
+    },
+    "AdminLog": {
+      "title": "AdminLog",
+      "description": "Immutable admin audit log entry.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string" },
+        "actorOyaId": { "type": "string" },
+        "action": { "type": "string" },
+        "targetType": { "type": "string" },
+        "targetId": { "type": "string" },
+        "details": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorOyaId", "action", "targetType", "targetId", "details", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Private user account records with owner-only read and admin-only protected fields."
+    },
+    "/users/{userId}/coinTransactions/{txId}": {
+      "schema": { "$ref": "#/entities/CoinTransaction" },
+      "description": "Read-only coin history per user."
+    },
+    "/users/{userId}/checkins/{dateKey}": {
+      "schema": { "$ref": "#/entities/DailyCheckIn" },
+      "description": "User daily check-in records."
+    },
+    "/players/{userId}": {
+      "schema": { "$ref": "#/entities/PlayerProfile" },
+      "description": "Public non-PII player profiles for matchmaking and rankings."
+    },
+    "/usernames/{oyaIdLower}": {
+      "schema": { "$ref": "#/entities/UsernameReservation" },
+      "description": "Unique lowercase OYA ID index."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Admin role grants."
+    },
+    "/appConfig/{configId}": {
+      "schema": { "$ref": "#/entities/AppConfig" },
+      "description": "Global platform configuration controlled by admins."
+    },
+    "/tournaments/{tournamentId}": {
+      "schema": { "$ref": "#/entities/Tournament" },
+      "description": "Tournaments created and managed by admins."
+    },
+    "/tournaments/{tournamentId}/entries/{userId}": {
+      "schema": { "$ref": "#/entities/TournamentEntry" },
+      "description": "Tournament registrations and player scores."
+    },
+    "/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/GameMatch" },
+      "description": "Multiplayer match state and submissions."
+    },
+    "/scoreboard/{entryId}": {
+      "schema": { "$ref": "#/entities/ScoreboardEntry" },
+      "description": "Verified competitive scoreboard entries."
+    },
+    "/adminLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AdminLog" },
+      "description": "Immutable admin activity logs."
+    }
+  }
+}

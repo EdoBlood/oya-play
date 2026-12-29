@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OYA PLAY — Admin Console</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; frame-src https://*.firebaseapp.com https://accounts.google.com;" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Auth Gate -->
+  <main id="auth-view" class="auth-screen">
+    <div class="auth-card">
+      <div class="brand-row">
+        <div class="brand-mark">OYA</div>
+        <div>
+          <h1>OYA PLAY <span class="badge-beta">ADMIN</span></h1>
+          <p class="muted">Desktop control panel • Separate from mobile app</p>
+        </div>
+      </div>
+
+      <div id="config-warning" class="alert alert-warning hidden">
+        <strong>Setup needed:</strong> Copy <code>admin-web/config.example.js</code> to <code>admin-web/config.js</code> and add your Firebase Web App <code>apiKey</code> and <code>appId</code>.
+      </div>
+
+      <div id="auth-error" class="alert alert-danger hidden"></div>
+
+      <form id="email-login-form" class="form-stack" autocomplete="off">
+        <label class="field">
+          <span>Admin email</span>
+          <input id="login-email" type="email" required placeholder="you@example.com" />
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <input id="login-password" type="password" required placeholder="Enter password" />
+        </label>
+        <button id="email-login-btn" type="submit" class="btn btn-lime btn-block">Sign in with Email</button>
+      </form>
+
+      <div class="divider"><span>or</span></div>
+
+      <button id="google-login-btn" type="button" class="btn btn-surface btn-block">
+        Sign in with Google
+      </button>
+
+      <p class="footnote">
+        Only accounts verified as admin in the server database can access this console. Email/password sign-in requires enabling the Email/Password provider in Firebase Authentication.
+      </p>
+    </div>
+  </main>
+
+  <!-- Access Denied -->
+  <main id="denied-view" class="auth-screen hidden">
+    <div class="auth-card centered">
+      <div class="denied-icon">!</div>
+      <h2>Access Denied</h2>
+      <p id="denied-message" class="muted">
+        This account does not have admin permission to manage OYA PLAY.
+      </p>
+      <button id="denied-signout-btn" type="button" class="btn btn-lime">Switch Account</button>
+    </div>
+  </main>
+
+  <!-- Admin Dashboard Shell -->
+  <div id="app-shell" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="brand-row sidebar-brand">
+        <div class="brand-mark">OYA</div>
+        <div>
+          <strong>OYA PLAY</strong>
+          <div class="sidebar-sub">Admin Console</div>
+        </div>
+      </div>
+
+      <nav id="sidebar-nav" class="nav-list">
+        <button type="button" class="nav-item active" data-section="dashboard">Dashboard</button>
+        <button type="button" class="nav-item" data-section="tournaments">Tournaments</button>
+        <button type="button" class="nav-item" data-section="games">Games</button>
+        <button type="button" class="nav-item" data-section="users">Users</button>
+        <button type="button" class="nav-item" data-section="rewards">Rewards</button>
+        <button type="button" class="nav-item" data-section="announcements">Announcements</button>
+        <button type="button" class="nav-item" data-section="logs">Audit Log</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div id="admin-identity" class="admin-identity">Signed in</div>
+        <button id="logout-btn" type="button" class="btn btn-ghost btn-block">Sign out</button>
+      </div>
+    </aside>
+
+    <div class="content-wrap">
+      <header class="topbar">
+        <div>
+          <h2 id="section-title">Dashboard</h2>
+          <p id="section-subtitle" class="muted">Live metrics from shared Firestore backend</p>
+        </div>
+        <div class="topbar-actions">
+          <span id="status-toast" class="toast hidden"></span>
+          <button id="refresh-all-btn" type="button" class="btn btn-surface">Refresh Data</button>
+        </div>
+      </header>
+
+      <!-- Dashboard Section -->
+      <section id="section-dashboard" class="page-section">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-label">Active Players (24h)</span>
+            <strong id="stat-dau" class="stat-value lime">—</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Total Players</span>
+            <strong id="stat-players" class="stat-value">—</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Matches Played</span>
+            <strong id="stat-matches" class="stat-value purple">—</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Tournament Sign-ups</span>
+            <strong id="stat-signups" class="stat-value gold">—</strong>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Recent Admin Activity</h3>
+            <button type="button" class="btn btn-ghost btn-sm" data-goto="logs">View full log</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Action</th>
+                  <th>Target</th>
+                  <th>Details</th>
+                  <th>Admin</th>
+                  <th>Time</th>
+                </tr>
+              </thead>
+              <tbody id="dashboard-logs-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tournaments Section -->
+      <section id="section-tournaments" class="page-section hidden">
+        <div class="card">
+          <div class="card-header">
+            <div class="filters-row">
+              <input id="tourney-search" type="search" class="search-input" placeholder="Search tournaments..." />
+              <select id="tourney-status-filter" class="select-input">
+                <option value="all">All statuses</option>
+                <option value="active">Active</option>
+                <option value="upcoming">Upcoming</option>
+                <option value="completed">Completed</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+            </div>
+            <button id="new-tourney-btn" type="button" class="btn btn-lime">+ Create Tournament</button>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Game</th>
+                  <th>Prize</th>
+                  <th>Entry</th>
+                  <th>Players</th>
+                  <th>Schedule</th>
+                  <th>Status</th>
+                  <th>Hero</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="tournaments-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Tournament Form Card -->
+        <div id="tourney-form-card" class="card hidden">
+          <div class="card-header">
+            <h3 id="tourney-form-title">Create Tournament</h3>
+            <button id="close-tourney-form-btn" type="button" class="btn btn-ghost btn-sm">Cancel</button>
+          </div>
+          <form id="tourney-form" class="form-grid">
+            <input id="tourney-id" type="hidden" />
+            <label class="field">
+              <span>Tournament name</span>
+              <input id="tourney-name" type="text" required minlength="3" maxlength="80" placeholder="Weekend Block Blitz" />
+            </label>
+            <label class="field">
+              <span>Game</span>
+              <select id="tourney-game" required></select>
+            </label>
+            <label class="field">
+              <span>Prize description</span>
+              <input id="tourney-prize" type="text" required minlength="2" maxlength="200" placeholder="500 OYA Coins + Champion Badge" />
+            </label>
+            <label class="field">
+              <span>Entry fee (OYA Coins, 0 = Free)</span>
+              <input id="tourney-fee" type="number" min="0" max="10000" value="0" />
+            </label>
+            <label class="field">
+              <span>Bonus prize pool (OYA Coins)</span>
+              <input id="tourney-bonus-pool" type="number" min="0" max="1000000" value="0" />
+            </label>
+            <label class="field">
+              <span>Platform fee % (0–30%)</span>
+              <input id="tourney-fee-pct" type="number" min="0" max="30" value="10" />
+            </label>
+            <label class="field">
+              <span>Max players</span>
+              <input id="tourney-max" type="number" min="2" max="1000" value="32" required />
+            </label>
+            <label class="field">
+              <span>Status</span>
+              <select id="tourney-status">
+                <option value="upcoming">Upcoming (Scheduled)</option>
+                <option value="active">Active (Live)</option>
+                <option value="completed">Completed</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Start time</span>
+              <input id="tourney-start" type="datetime-local" required />
+            </label>
+            <label class="field">
+              <span>End time</span>
+              <input id="tourney-end" type="datetime-local" required />
+            </label>
+            <label class="field span-2">
+              <span>Banner image URL (optional, https:// only)</span>
+              <input id="tourney-banner" type="url" maxlength="400" placeholder="https://example.com/banner.jpg" />
+            </label>
+            <label class="field span-2">
+              <span>Rules</span>
+              <textarea id="tourney-rules" rows="3" maxlength="1000" placeholder="Standard 1v1 rules apply. Fair play required."></textarea>
+            </label>
+            <label class="checkbox-field span-2">
+              <input id="tourney-featured" type="checkbox" />
+              <span>Feature this tournament in the Home screen hero banner</span>
+            </label>
+            <div class="span-2 form-actions">
+              <button type="submit" class="btn btn-lime">Save Tournament</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Tournament Leaderboard Card -->
+        <div id="tourney-entries-card" class="card hidden">
+          <div class="card-header">
+            <h3 id="tourney-entries-title">Players & Leaderboard</h3>
+            <button id="close-entries-btn" type="button" class="btn btn-ghost btn-sm">Close</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Rank</th>
+                  <th>Player</th>
+                  <th>Level</th>
+                  <th>Score</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="entries-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Games Section -->
+      <section id="section-games" class="page-section hidden">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3>Game Grid & Featured Fallback</h3>
+              <p class="muted">Changes apply directly to the Home screen via <code>appConfig/global</code>.</p>
+            </div>
+            <button id="save-games-btn" type="button" class="btn btn-lime">Save Games Config</button>
+          </div>
+
+          <div class="form-grid compact-grid">
+            <label class="field">
+              <span>Default featured hero game (when no tournament is live)</span>
+              <select id="config-featured-game"></select>
+            </label>
+            <label class="field">
+              <span>Match duration (locked at 3:00 / 180s)</span>
+              <input id="config-duration" type="number" value="180" readonly disabled />
+            </label>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Order</th>
+                  <th>Game</th>
+                  <th>Mode Tag</th>
+                  <th>Enabled</th>
+                  <th>Move</th>
+                </tr>
+              </thead>
+              <tbody id="games-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Users Section -->
+      <section id="section-users" class="page-section hidden">
+        <div class="card">
+          <div class="card-header">
+            <input id="user-search" type="search" class="search-input" placeholder="Search by @oyaId, name, or email..." />
+            <label class="checkbox-field" style="margin:0; white-space:nowrap;">
+              <input id="user-flagged-only" type="checkbox" />
+              <span>Flagged only</span>
+            </label>
+            <span id="users-count-label" class="muted">0 players</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Player</th>
+                  <th>Email</th>
+                  <th>Coins</th>
+                  <th>XP / Level</th>
+                  <th>Matches</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="users-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Rewards Section -->
+      <section id="section-rewards" class="page-section hidden">
+        <div class="card">
+          <h3>Daily Check-in Streak Schedule (Server-Protected)</h3>
+          <p class="muted">
+            Actual coin and XP payouts are enforced server-side in <code>firestore.rules</code> so players cannot tamper with rewards.
+          </p>
+          <div class="streak-grid" id="rewards-streak-grid"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3>Offers & Quest Targets Metadata</h3>
+              <p class="muted">Stored in <code>rewardsConfig/global</code> for future promotional campaigns.</p>
+            </div>
+            <button id="save-rewards-btn" type="button" class="btn btn-lime">Save Metadata</button>
+          </div>
+          <form id="rewards-form" class="form-grid">
+            <label class="field">
+              <span>Quest XP milestone label</span>
+              <input id="rewards-xp-target" type="number" min="100" max="5000" value="500" />
+            </label>
+            <label class="field">
+              <span>Active offer headline</span>
+              <input id="rewards-offer-title" type="text" maxlength="100" placeholder="Daily Check-in Bonus" />
+            </label>
+            <label class="field span-2">
+              <span>Offer notes</span>
+              <textarea id="rewards-offer-notes" rows="3" maxlength="300" placeholder="Check in every day for escalating OYA Coins and Day 7 jackpot."></textarea>
+            </label>
+          </form>
+        </div>
+      </section>
+
+      <!-- Announcements Section -->
+      <section id="section-announcements" class="page-section hidden">
+        <div class="card">
+          <h3>Global Home Banner Announcement</h3>
+          <p class="muted">Displays as a soft neon banner directly under the Home screen header for all players.</p>
+          <form id="announcement-form" class="form-stack">
+            <label class="field">
+              <span>Announcement message (max 240 characters)</span>
+              <textarea id="announcement-text" rows="3" maxlength="240" placeholder="Weekend Block Blitz starts tonight at 20:00 UTC! Free entry."></textarea>
+            </label>
+            <label class="checkbox-field">
+              <input id="announcement-active" type="checkbox" />
+              <span>Show this announcement live in the app</span>
+            </label>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-lime">Publish Announcement</button>
+              <button id="clear-announcement-btn" type="button" class="btn btn-surface">Disable Banner</button>
+            </div>
+          </form>
+          <div id="announcement-preview" class="announcement-preview hidden"></div>
+        </div>
+      </section>
+
+      <!-- Audit Logs Section -->
+      <section id="section-logs" class="page-section hidden">
+        <div class="card">
+          <div class="card-header">
+            <input id="log-search" type="search" class="search-input" placeholder="Filter audit log..." />
+            <span class="muted">Immutable append-only log</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Action</th>
+                  <th>Target Type</th>
+                  <th>Target ID</th>
+                  <th>Details</th>
+                  <th>Admin</th>
+                  <th>Timestamp</th>
+                </tr>
+              </thead>
+              <tbody id="logs-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

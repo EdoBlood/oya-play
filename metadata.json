@@ -1,0 +1,6 @@
+{
+  "name": "Oya Play",
+  "description": "Competitive gaming community app where players compete in head-to-head challenges, join tournaments, and climb scoreboards.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
